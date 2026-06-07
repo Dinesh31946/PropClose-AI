@@ -126,12 +126,14 @@ class ChatService:
         merged_profile = self.profiling.merge_into_profile(existing_profile, extracted)
         if merged_profile != existing_profile:
             try:
-                self.repo.update_lead_profiling_data(
-                    payload.lead_id, org_id, merged_profile
+                persisted_profile = self.repo.merge_lead_profiling_data(
+                    payload.lead_id, org_id, extracted
                 )
+                if persisted_profile:
+                    merged_profile = _normalize_profiling_data(persisted_profile)
             except Exception:
                 logger.exception(
-                    "[profiling] update_lead_profiling_data failed lead_id=%s org_id=%s",
+                    "[profiling] merge_lead_profiling_data failed lead_id=%s org_id=%s",
                     payload.lead_id,
                     org_id,
                 )

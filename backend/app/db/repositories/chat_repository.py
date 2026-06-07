@@ -128,10 +128,21 @@ class ChatRepository:
             "org_id", org_id
         ).eq("id", lead_id).execute()
 
-    def update_lead_profiling_data(
-        self, lead_id: str, org_id: str, profiling_data: Dict[str, Any]
-    ) -> None:
-        """Persist progressive-profiling JSON (tenant-scoped)."""
-        self.client.table("leads").update({"profiling_data": profiling_data}).eq(
-            "org_id", org_id
-        ).eq("id", lead_id).execute()
+    def merge_lead_profiling_data(
+        self, lead_id: str, org_id: str, profiling_patch: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Atomically merge progressive-profiling fields into the lead row."""
+        response = self.client.rpc(
+            "merge_lead_profiling_data",
+            {
+                "p_lead_id": lead_id,
+                "p_org_id": org_id,
+                "p_patch": profiling_patch,
+            },
+        ).execute()
+        data = response.data
+        if isinstance(data, dict):
+            return data
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            return data[0]
+        return {}
